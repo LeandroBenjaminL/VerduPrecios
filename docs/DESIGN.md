@@ -18,15 +18,27 @@ The MVP is a **real-time price tracking app** built as a **modular monolith**:
 one app, strict layer separation, dependencies flowing in one direction
 (`routers → services → models → db`). Zero microservices.
 
-```
+```text
 Mercado Central price data (HTML)   Phase 2: Ingest
-   → Structured records → PostgreSQL
+   → Pydantic contracts (schemas/)                          Phase 1a
+   → SQLAlchemy models → PostgreSQL                        Phase 1b
    → Services: normalize to price/kg, rank, season logic   Phase 3
    → FastAPI endpoints exposing results                    Phase 4
 ```
 
-**Phase 1 is the data core**: SQLAlchemy models + initial Alembic migrations.
+**Phase 1 is split in two**, contract-first:
+
+- **1a — contract-first domain.** Pydantic schemas in `schemas/`: the shape of the data,
+  written and tested before any database exists. Pure Python, no SQL, no ORM.
+- **1b — data core.** SQLAlchemy models in `models/` mirroring the validated contracts,
+  plus the initial Alembic migrations against PostgreSQL.
+
 Everything grows from there: ingest (Phase 2), services (Phase 3), API (Phase 4).
+
+Why contracts first: Leandro already models the domain by hand in *Orientación a Objetos 1*;
+what that course does not cover is contracts, runtime validation, HTTP and Pydantic.
+Starting there practises the missing half instead of repeating the known one — and a
+contract that is still moving is cheaper to change than a table that already holds data.
 
 ## 3. Decisions (agreed together)
 
@@ -42,10 +54,12 @@ Everything grows from there: ingest (Phase 2), services (Phase 3), API (Phase 4)
 | "In season" | **Real season calendar (base) + price as supporting signal**; tolerate climate noise | A product can be expensive even in its own season |
 | Price model | **Timestamped event** (append-only history), never an overwritten value | Rankings, trends and season become queries, not re-engineering |
 | Scope guard | **No users/verdulerías** in Phase 1 (community registry is the later vision) | Don't model what has no real user yet |
+| Phase order | **Contract-first**: Pydantic schemas (`schemas/`) before SQLAlchemy models (`models/`) | Practises contracts and validation, the half the course does not teach; a moving contract is cheaper than a table |
+| Phase 1 split | **1a** pure domain contracts (no DB) → **1b** SQLAlchemy models + Alembic | Keeps the first sessions SQL-free while the contract is still changing |
 
 ## 4. Domain model (sketch — details emerge as you implement)
 
-```
+```text
 Product        — canonical fruit/vegetable: name (papa), category (fruta | verdura), aliases
 Variety        — a named variant of a product (agata, spunta) — metadata at product level
 Unit/package   — how it's sold (bolsa 25 kg, bolsa 18kg …) → drives price-per-kg conversion
@@ -53,6 +67,19 @@ PriceRecord    — product(+variety), origin, quality (1A/2A), size, date,
                  price range (min / typical / max), source
 SeasonCalendar — product → months in season (Argentina)
 ```
+
+### Two layers, one entity name
+
+Each domain entity can end up written twice, on purpose, in two layers:
+
+- `schemas/product.py` — the **Pydantic contract**: shape, types and allowed values of the
+  data that enters and leaves the app. This is what Phase 1a builds.
+- `models/product.py` — the **SQLAlchemy ORM model**: how that entity is stored. Phase 1b.
+
+They are not duplicates: the contract validates at the boundary, the ORM maps to a table.
+What must never exist is two live `Product` classes serving the same role — while
+`models/product.py` was a plain unvalidated class it shadowed the contract and left the
+tests green against the wrong object. It was deleted on 2026-12-01.
 
 ### Season logic (the interesting part)
 
@@ -75,7 +102,7 @@ Users and verdulerías (the community vision) are **out of scope** for the Phase
 | Mercado Central — Precios Mayoristas | weekly wholesale table: product, variety, origin, package, kg, quality, size, min/típico/max, weekly change | HTML | Phase 1 fixture → parse |
 | MC monthly ZIPs (`FRUTAS-MAYO-2026.zip`) | same data, monthly archive | zip | candidate scraping source (later) |
 
-Phase 1 uses a **hand-captured fixture** of the MC page only.
+Phase 2 (ingest) uses a **hand-captured fixture** of the MC page; Phase 1 touches no source data.
 
 Reference: <https://mercadocentral.gob.ar/información/precios-mayoristas>
 
@@ -91,6 +118,8 @@ Reference: <https://mercadocentral.gob.ar/información/precios-mayoristas>
 - **Docs are mine** (Gentleman); **implementation, tests, and commits are Leandro's.**
 - **Learning-by-hand premise:** Leandro types every line; the assistant explains the why
   and unblocks with the minimal piece — it never dumps large code blocks.
+- **Contract-first order:** `schemas/` before `models/`; a contract lands with its tests
+  green before any ORM model mirrors it.
 - Every unit of work lands with its tests green.
 - One commit per day, driven by Leandro.
 - Record each work session in [`PROGRESO.md`](PROGRESO.md).
@@ -107,8 +136,8 @@ Reference: <https://mercadocentral.gob.ar/información/precios-mayoristas>
 | :--- | :------- | :---- |
 | Python runtime | **3.14** (WSL) | Floor: `requires-python = ">=3.14"` in `pyproject.toml`; pin: `.python-version` (uv auto-downloads that version for new clones) |
 | Env / packages | **uv** | Modern standard; replaces manual `venv` + `pip` |
-| Lint + format | **ruff** | One binary: lint + format + import sort |
+| Lint + format | **ruff** | One binary: lint + format + import sort. Decided, **not installed yet** (absent from `pyproject.toml`) |
 | Testing | **pytest** | Non-negotiable |
-| CI | **GitHub Actions** — run `ruff` + `pytest` on every push/PR to `main` | Enabled once the remote repo exists; a quality gate, not DevOps |
+| CI | **GitHub Actions** — run `ruff` + `pytest` on every push/PR to `main` | A quality gate, not DevOps. Remote repo exists; the workflow is **not added yet** |
 | Database runner | **Docker Compose** (`compose.yaml` + `.env.example`; real `.env` in `.gitignore`) | Reproducible for anyone who clones the repo |
 | Analysis focus | **pending** — no notebooks; candidates: dbt (SQL analytics) / typed analysis scripts / Streamlit | Decide before Phase 3 |

@@ -3,7 +3,7 @@
 > Real-time fruit & vegetable price tracking from Buenos Aires' **Mercado Central**
 > (wholesale market). Built as a **modular monolith** — deliberately written by hand, decision by decision.
 
-**Status: Data Core phase (Fase 1)** — SQLAlchemy models + Alembic migrations. No API yet.
+**Status: Phase 1a — contract-first domain.** Pydantic contracts with tests. No ORM, no DB, no API yet.
 **Stack:** Python · FastAPI · Pydantic · PostgreSQL · SQLAlchemy 2.0 · Alembic
 
 ## What it answers
@@ -14,11 +14,14 @@
 
 ## How it works (the domain pipeline)
 
-```
+```text
 Mercado Central price data (HTML)        Phase 2: Ingest
         │
         ▼
-Structured records → PostgreSQL          Phase 1: Data core (models + migrations)
+Pydantic contracts (schemas/)            Phase 1a: Contract-first domain
+        │
+        ▼
+SQLAlchemy models → PostgreSQL           Phase 1b: Data core (models + migrations)
         │
         ▼
 Services: normalize to price/kg, rank,   Phase 3: Service layer
@@ -34,6 +37,10 @@ A **modular monolith**: strict layer separation inside one app —
 `routers → services → models → db`, dependencies flow in **one direction only**.
 Zero microservices: MVP-scale discipline without the ops complexity.
 
+The domain is written **contract-first**: `schemas/` (Pydantic — the shape of the data
+going in and out) lands before `models/` (SQLAlchemy ORM). A contract that was never
+tested does not get mirrored into a database table.
+
 Core design rule: prices are modeled as **timestamped events** (append-only history),
 never as an overwritten "current price". That's what makes rankings, trends and
 season logic queries instead of re-engineering.
@@ -42,7 +49,8 @@ season logic queries instead of re-engineering.
 
 | Phase | Content |
 | :---- | :------ |
-| 1 | **Data core** — models + initial Alembic migrations |
+| 1a | **Contract-first domain** — Pydantic schemas + tests (no DB) |
+| 1b | **Data core** — SQLAlchemy models + initial Alembic migrations |
 | 2 | Ingest — parse Mercado Central price data into the DB |
 | 3 | Services — normalize to price/kg, rank, season logic |
 | 4 | API — FastAPI endpoints exposing results |
@@ -50,9 +58,9 @@ season logic queries instead of re-engineering.
 
 ## Pending design decisions (Phase 1)
 
-- Ingest as a later phase feeding the DB, or models-only first? → **to be decided**
+- Ingest is **Phase 2** (it feeds the DB); Phase 1 stays contract-and-model only. → **decided**
 - Full catalog (product + variety + season) or minimal cut for the first migration? → **to be decided**
-- Prices are modeled as **timestamped events** (append-only history), not overwritten values.
+- Prices are modeled as **timestamped events** (append-only history), not overwritten values. → **decided**
 
 ## Vision (future direction — not built)
 

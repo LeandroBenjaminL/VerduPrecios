@@ -22,6 +22,8 @@ build/
 
 # Private mentor context (never committed)
 .gentleman/
+# Local agent instructions (private; lives on disk, never in the repo)
+AGENTS.md
 
 # Local environment / secrets (never committed)
 .env
