@@ -1,6 +1,6 @@
 # VerduPrecios — Roadmap
 
-> The plan and the **next steps**. Each phase = your implementation, in daily commits.
+> The plan and the **next steps**. Each phase = your implementation.
 > Log your progress in [`PROGRESO.md`](PROGRESO.md); design details live in [`DESIGN.md`](DESIGN.md).
 
 ## Phases

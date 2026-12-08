@@ -121,7 +121,6 @@ Reference: <https://mercadocentral.gob.ar/información/precios-mayoristas>
 - **Contract-first order:** `schemas/` before `models/`; a contract lands with its tests
   green before any ORM model mirrors it.
 - Every unit of work lands with its tests green.
-- One commit per day, driven by Leandro.
 - Record each work session in [`PROGRESO.md`](PROGRESO.md).
 - **Versioning — Semantic Versioning (pre-1.0, `0.x`):** `MAJOR.MINOR.PATCH`; one tag per
   completed phase (`v0.1.0` Data Core, `v0.2.0` Ingest, …); `v1.0.0` only when the MVP is

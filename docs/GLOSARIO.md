@@ -40,5 +40,4 @@
 ## Working-process terms
 
 - **MVP** — the minimum version: extract MC prices and show cheapest / most expensive / in-season.
-- **Commit per day** — the working rhythm: one 30-minute commit per day.
 - **TDD** — write the failing test first, then the logic that makes it pass.

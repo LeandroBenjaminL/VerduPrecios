@@ -1,7 +1,29 @@
 # VerduPrecios — Progress Log
 
-> The day-by-day record ("registro perfecto"). Add an entry after each work session,
-> one commit per day. Today's date goes at the top.
+> The day-by-day record ("registro perfecto"). Add an entry after each work session.
+> Today's date goes at the top.
+
+---
+
+## 2026-12-08 — The reason, the boundary and the field path (8 passed)
+
+- **What:** Closed the three items left open on 2026-12-07. (1) `test1_invalid_category_is_rejected` became `test_product_category_rejects_invalid_value` and now asserts the reason twice (`match="Input should be 'fruta' or 'verdura'"` + `errors()[0]["type"] == "literal_error"`). (2) Added `test_product_rejects_missing_name` and `test_product_rejects_missing_category`, which assert `type == "missing"` and `loc == ("name",)` / `("category",)`. (3) Removed the static-checker `# type: ignore[arg-type]` for real: the intentionally invalid input now enters through `Product.model_validate({...})` instead of the constructor. No `type: ignore` remains in `tests/` or `schemas/`.
+- **Files:** `tests/test_product.py`
+- **Decisions:** The invalid input enters as a **dict at the boundary**, not as typed Python arguments — the contract is what the outside world must satisfy, and the outside world has no types. `missing` is pinned by `loc` (a tuple path), not by the message, because Pydantic emits one generic `Field required` for every field. Two separate tests instead of `parametrize`, still one test per rule.
+- **Tests:** `uv run pytest -q` → **8 passed**. Red observed for every new assertion: the `type` assert failed with `assert 'literal_error' == 'string_too_short'`; each `loc` assert failed when swapped with the other field's tuple.
+- **Learned (concepts):** the two verifiers are different machines — the static checker reasons over **declared types without running anything**, Pydantic validates **at runtime** with the value in hand. In typed Python an invalid `Product` is unconstructible, which is exactly what the checker reported; `model_validate` is not a workaround but the honest description of reality, and it is what FastAPI does with a JSON body. `# type: ignore[arg-type]` is a mute: it silences the symptom and keeps the lie — resolving it required changing *where the data comes from*, not the assertion. `loc` is a **tuple** and composes into a path (`('address', 'city')` later); a one-element tuple needs the trailing comma — `("name")` is a string. `missing` (key absent) is not `string_too_short` (key present, value bad). A one-line body like `raises.e.value[...] == ...` without `assert` is a dead expression: the `NameError` masked the missing keyword, and fixing only the name would have left a silent green.
+- **Next:** normalizing `category` (deferred to the API boundary) and the `Variety` contract.
+
+---
+
+## 2026-12-07 — The contract ceiling gets a net (and a placebo test gets caught)
+
+- **What:** Covered the upper bound of the `name` contract: `test_product_name_rejects_too_long_string` (51 chars → `string_too_long`, with the `match` copied from Pydantic's `msg`) and `test_product_name_accepts_max_length_string` (exactly 50 chars must be accepted and stored intact). Also restored the `match=` that had been accidentally dropped from `test_product_name_rejects_empty_string`.
+- **Files:** `tests/test_product.py`
+- **Decisions:** Boundary values are chosen by **which mutant each one kills**, not by a JUnit checklist. 51 is non-redundant (nothing else catches a removed or raised ceiling); 50 pins that the ceiling is inclusive (only a test at 50 kills `max_length=49`); 49 is dominated by 50 and was discarded. `pytest.mark.parametrize` was rejected for now to keep one test per rule. The static-checker complaint on the intentionally invalid `category` stays **pending**: a real fix is wanted, not a `type: ignore`.
+- **Tests:** `uv run pytest -q` → 6 passed. Mutation-checked: `max_length=500` kills only the 51 test; `max_length=49` kills both, but the 51 test dies on the message (`match`) while the 50 test dies on the length — the second one is what names the real breakage.
+- **Learned (concepts):** `match=` is a **search** (`re.search`) over `str(e)`, not a declaration: it passes only if the text exists. The error vocabulary belongs to Pydantic, not pytest — `type` / `msg` / `loc` / `ctx`, and `missing` shares one message for every field (the field lives in `loc`, not in the text). `"" * 50` is `""`: repetition multiplies content, not length. A test with a docstring and no body passes and inflates the count. Record correction: the 2026-12-04 claim that the strip test survived `strip_whitespace=False` was false — it fails (`1 failed, 3 passed`), so that mutation never reached the file that run.
+- **Next:** restore the reason in the `heladera` test (`match` + `errors()[0]["type"]`), write the two missing-field tests asserting `loc`, and fix the static-checker complaint properly; then `Variety`.
 
 ---
 
