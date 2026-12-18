@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-18 — Feature-first layout and normalized `category` (9 passed)
+
+- **What:** Applied ADR 0002 and ADR 0003. Moved the contract and its tests into the `catalog/` feature (`catalog/schemas/product.py`, `catalog/tests/test_product.py`, imports updated to `from catalog.schemas.product import Product`). Added `test_product_category_is_normalized` (input `"  Fruta  "`, asserts `product.category == "fruta"`), then `_normalize_category` + `Annotated[Literal["fruta", "verdura"], BeforeValidator(_normalize_category)]` inline on the `category` field.
+- **Files:** `catalog/schemas/product.py`, `catalog/tests/test_product.py` (moved from `schemas/` and `tests/`), `docs/adr/` (new: ADR 0001-0003), `README.md` (docs index + nav), `docs/DESIGN.md`
+- **Decisions:** structure by feature with layers inside (ADR 0002); normalize `category` before validation with `BeforeValidator` in `Annotated` (ADR 0003) — chosen over `field_validator(mode="before")` (tied to the class) and `StrEnum` + `_missing_` (changes the error `type` to `enum`). Docs voice: project owner's first person. Architecture study in alternating blocks, registered as ADRs.
+- **Tests:** `uv run pytest -q` → **9 passed**. Red observed first: `"  Fruta  "` failed with `literal_error` on `input_value='  Fruta  '`.
+- **Learned (concepts):** `Annotated[T, ...]` carries metadata; the static checker sees `T`, Pydantic unwraps the field into `FieldInfo(annotation=T, metadata=[...])`. `BeforeValidator(fn)` wraps a function that receives the **raw** value (any type), must return something the base type can validate, and turns `ValueError`/`AssertionError` into `value_error` — any other exception (e.g. `AttributeError` from `123.strip()`) propagates, hence the `isinstance(value, str)` guard. `StringConstraints` does **not** act on a `Literal` (it belongs to the `str` validator; metadata is silently ignored), which is why `category` needs `BeforeValidator`. Execution order: before-validator → `Literal`. Observed: `errors()[0]["input"]` shows the **washed** value (`'heladera'`), and `123` passes through the function untouched to `literal_error` with `input: 123`. `value == str` compares a value to the class object (always `False`); the type question is `isinstance(value, str)`.
+- **Next:** `Variety` contract (name unique per product) reusing the `Annotated` pattern.
+
+---
+
 ## 2026-12-08 — The reason, the boundary and the field path (8 passed)
 
 - **What:** Closed the three items left open on 2026-12-07. (1) `test1_invalid_category_is_rejected` became `test_product_category_rejects_invalid_value` and now asserts the reason twice (`match="Input should be 'fruta' or 'verdura'"` + `errors()[0]["type"] == "literal_error"`). (2) Added `test_product_rejects_missing_name` and `test_product_rejects_missing_category`, which assert `type == "missing"` and `loc == ("name",)` / `("category",)`. (3) Removed the static-checker `# type: ignore[arg-type]` for real: the intentionally invalid input now enters through `Product.model_validate({...})` instead of the constructor. No `type: ignore` remains in `tests/` or `schemas/`.
@@ -55,7 +66,7 @@
 - **Files:** `README.md`, `docs/DESIGN.md`, `docs/ROADMAP.md`
 - **Decisions:** Contract tests must assert the **reason**, not only the rejection (`pytest.raises(ValidationError, match="Field required")`), with the same bar applied to the existing `heladera` test. The missing-field tests are **regression** tests, not TDD: the behaviour already exists, so there is no RED to observe.
 - **Tests:** `uv run pytest -q` → 2 passed (unchanged); the two missing-field tests were not written yet.
-- **Next:** type the two missing-field tests (`name` absent, `category` absent) and align the `heladera` test with `match=`; then the block commit (Leandro's call); then `Variety`.
+- **Next:** type the two missing-field tests (`name` absent, `category` absent) and align the `heladera` test with `match=`; then the block commit (my call); then `Variety`.
 
 ---
 
@@ -71,7 +82,7 @@
 
 ## 2026-11-25 — Contract-first kickoff: uv + first Pydantic schema (Product)
 
-- **What:** Decided to start VerduPrecios **contract-first** (API contract before data model), because Leandro is already doing domain modeling in Objetos 1 and wants to practice what he is NOT seeing in class: FastAPI/Pydantic, HTTP, validation. Installed `fastapi 0.165.0` + `pydantic 2.14.4` with `uv add`. Created the first contract: `schemas/product.py` with a `Product` Pydantic model (`name: str`, `category: Literal["fruta", "verdura"]`). Leandro hand-typed it, hit real pitfalls and we fixed them together: (1) file saved in the wrong folder (`tests/schemas/` instead of `schemas/`) → `ModuleNotFoundError`; (2) `Literal["Fruta", "Verdura"]` with capitals → `ValidationError` on lowercase input, learned case-sensitivity; (3) stale module in the REPL → had to exit and re-open `uv run python` for the edit to take effect.
+- **What:** Decided to start VerduPrecios **contract-first** (API contract before data model), because I am already doing domain modeling in Objetos 1 and want to practice what I am NOT seeing in class: FastAPI/Pydantic, HTTP, validation. Installed `fastapi 0.165.0` + `pydantic 2.14.4` with `uv add`. Created the first contract: `schemas/product.py` with a `Product` Pydantic model (`name: str`, `category: Literal["fruta", "verdura"]`). I hand-typed it, hit real pitfalls, and we fixed them together: (1) file saved in the wrong folder (`tests/schemas/` instead of `schemas/`) → `ModuleNotFoundError`; (2) `Literal["Fruta", "Verdura"]` with capitals → `ValidationError` on lowercase input, learned case-sensitivity; (3) stale module in the REPL → had to exit and re-open `uv run python` for the edit to take effect.
 - **Files:** `pyproject.toml` (deps), `uv.lock`, `schemas/product.py` (new)
 - **Decisions:** Start **contract-first**, not data-core-first (this shifts the phase order the README/DESIGN currently describe — docs update pending). Product categories closed to exactly `fruta` | `verdura` (reversible later). `schemas/` = contract layer (Pydantic), separate from `models/` = domain layer.
 - **Tests:** none yet — verified live in the REPL that `Product(name="papa", category="heladera")` raises `ValidationError`.
@@ -83,10 +94,10 @@
 
 - **What:** Started Phase 1a (domain in pure Python, no DB/ORM yet — deliberate, to avoid splitting focus between domain and SQL in the first sessions). Set up uv tooling (pytest as dev dependency; `.venv` auto-created; interpreter later re-pinned to the installed 3.14 — see decision below). First hand-typed TDD cycle: wrote the failing test (`tests/test_product.py`), hit the real `sys.path` problem (project root not on pytest's module search path → `ModuleNotFoundError: No module named 'models'` even though the folder existed), fixed it with `[tool.pytest.ini_options] pythonpath = ["."]` in `pyproject.toml`, then implemented the minimal `Product` class and reached green.
 - **Files:** `pyproject.toml`, `.python-version`, `tests/test_product.py`, `models/__init__.py`, `models/product.py` (+ auto-generated `.venv/`)
-- **Decisions:** Phase 1 split — 1a: domain models in pure Python with tests; 1b (later): SQLAlchemy + PostgreSQL + Alembic. Domain terms: Product = the good (papas, manzanas), Variety = the named variant (papa agata, papa spunta); variety name is unique per product. Method agreement: Leandro writes all code himself; the assistant explains concepts and unblocks with the minimal piece only when stuck.
+- **Decisions:** Phase 1 split — 1a: domain models in pure Python with tests; 1b (later): SQLAlchemy + PostgreSQL + Alembic. Domain terms: Product = the good (papas, manzanas), Variety = the named variant (papa agata, papa spunta); variety name is unique per product. Method agreement: I write all the code myself; the assistant explains concepts and unblocks with the minimal piece only when stuck.
 - **Decisions (runtime):** Use the installed interpreter (CPython 3.14) instead of the earlier 3.12 intent: `requires-python = ">=3.14"` (floor) + `.python-version` = `3.14` (pin; uv downloads it automatically for new clones). Reflected in DESIGN.md §8.
 - **Tests:** `uv run pytest` → 1 passed (`test_product_holds_name_and_category`)
-- **Next:** First repo commit (Leandro's call) — `.venv/` already gitignored, green test in place. Then: next TDD cycle growing `Product` coverage (e.g. rejects an unknown or empty category), then `Variety` (name unique per product).
+- **Next:** First repo commit (my call) — `.venv/` already gitignored, green test in place. Then: next TDD cycle growing `Product` coverage (e.g. rejects an unknown or empty category), then `Variety` (name unique per product).
 
 ---
 

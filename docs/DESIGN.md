@@ -15,8 +15,9 @@ One-line product story:
 ## 2. MVP — plan (modular monolith, data first)
 
 The MVP is a **real-time price tracking app** built as a **modular monolith**:
-one app, strict layer separation, dependencies flowing in one direction
-(`routers → services → models → db`). Zero microservices.
+one app, organized **by feature with layers inside each feature**
+([ADR 0002](adr/0002-feature-first-structure.md)), dependencies flowing in one direction
+(`router → service → models → db`). Zero microservices.
 
 ```text
 Mercado Central price data (HTML)   Phase 2: Ingest
@@ -35,7 +36,7 @@ Mercado Central price data (HTML)   Phase 2: Ingest
 
 Everything grows from there: ingest (Phase 2), services (Phase 3), API (Phase 4).
 
-Why contracts first: Leandro already models the domain by hand in *Orientación a Objetos 1*;
+Why contracts first: I already model the domain by hand in *Orientación a Objetos 1*;
 what that course does not cover is contracts, runtime validation, HTTP and Pydantic.
 Starting there practises the missing half instead of repeating the known one — and a
 contract that is still moving is cheaper to change than a table that already holds data.
@@ -45,7 +46,7 @@ contract that is still moving is cheaper to change than a table that already hol
 | Decision | Choice | Why |
 | :------- | :----- | :-- |
 | MVP scope | Extract MC prices; show cheapest / most expensive / in-season | Small, real, plays to logic strength |
-| Architecture | **Modular monolith**; layers `routers → services → models → db` | MVP-scale discipline without microservice ops complexity |
+| Architecture | **Modular monolith**, feature-first with layers inside (`catalog/`, `pricing/`, … each `schemas → service → models`; `shared/` for the db session) | MVP-scale discipline without microservice ops complexity; a feature change stays in one directory (ADR 0002) |
 | Stack | Python, FastAPI, Pydantic, PostgreSQL, SQLAlchemy 2.0, Alembic | Modern backend stack (junior backend target) |
 | Data input | **Ingest phase (later)** parses MC price data into the DB; Phase 1 is the data core | The database is the foundation; parsing feeds it |
 | Output | Web/API in a later phase; Phase 1 = models + migrations | Keeps Phase 1 focused and debuggable |
@@ -115,9 +116,10 @@ Reference: <https://mercadocentral.gob.ar/información/precios-mayoristas>
 
 ## 7. Working rules
 
-- **Docs are mine** (Gentleman); **implementation, tests, and commits are Leandro's.**
-- **Learning-by-hand premise:** Leandro types every line; the assistant explains the why
+- **Learning-by-hand premise:** I type every line of code; the assistant explains the why
   and unblocks with the minimal piece — it never dumps large code blocks.
+- **Ownership:** implementation, tests and commits are mine. Docs are written together with
+  the assistant in the project owner's voice — first person, never a report about someone else.
 - **Contract-first order:** `schemas/` before `models/`; a contract lands with its tests
   green before any ORM model mirrors it.
 - Every unit of work lands with its tests green.

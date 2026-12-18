@@ -3,6 +3,8 @@
 > Real-time fruit & vegetable price tracking from Buenos Aires' **Mercado Central**
 > (wholesale market). Built as a **modular monolith** — deliberately written by hand, decision by decision.
 
+**Docs:** [Design](docs/DESIGN.md) · [Roadmap](docs/ROADMAP.md) · [Progress log](docs/PROGRESO.md) · [Glossary](docs/GLOSARIO.md) · [ADRs](docs/adr/README.md)
+
 **Status: Phase 1a — contract-first domain.** Pydantic contracts with tests. No ORM, no DB, no API yet.
 **Stack:** Python · FastAPI · Pydantic · PostgreSQL · SQLAlchemy 2.0 · Alembic
 
@@ -55,6 +57,16 @@ season logic queries instead of re-engineering.
 | 3 | Services — normalize to price/kg, rank, season logic |
 | 4 | API — FastAPI endpoints exposing results |
 | 5+ | Future: community registry (users, verdulerías, reviews) |
+
+## Documentation
+
+| Where to go | What you'll find |
+| :---------- | :--------------- |
+| **[Design](docs/DESIGN.md)** | Domain, architecture, decisions and working rules |
+| **[Roadmap](docs/ROADMAP.md)** | Phases and milestones |
+| **[Progress log](docs/PROGRESO.md)** | Session-by-session record: what changed, what was learned |
+| **[Glossary](docs/GLOSARIO.md)** | Domain and technical vocabulary |
+| **[ADRs](docs/adr/README.md)** | Architecture decision records: options compared, decision made, consequences |
 
 ## Pending design decisions (Phase 1)
 
