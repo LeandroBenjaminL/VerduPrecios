@@ -1,5 +1,5 @@
 """not yet defined """
-from schemas.product import Product
+from catalog.schemas.product import Product
 from pydantic import ValidationError
 
 import pytest
@@ -54,3 +54,11 @@ def test_product_rejects_missing_category():
     with pytest.raises(ValidationError,match="Field required")as e:
         Product.model_validate({"name": "papa",})
     assert e.value.errors()[0]["loc"] == ("category",)
+
+
+
+
+def test_product_category_is_normalized():
+    """Normalize category to its canonical form before validation."""
+    product = Product.model_validate({"name": "papa", "category": "  fRuta  "})
+    assert product.category == "fruta"
