@@ -17,6 +17,7 @@ htmlcov/
 # Build
 dist/
 build/
+site/
 # Local Pi runtime state
 .atl/
 

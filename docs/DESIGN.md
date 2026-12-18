@@ -110,7 +110,7 @@ Reference: <https://mercadocentral.gob.ar/información/precios-mayoristas>
 ## 6. Non-goals (current)
 
 - No microservices — the modular monolith is the whole architecture.
-- No community features (users, verdulerías, reviews) — see [`VISION` in README](../README.md).
+- No community features (users, verdulerías, reviews) — see [`VISION` in README](https://github.com/LeandroBenjaminL/VerduPrecios/blob/main/README.md).
 - No live scraping in Phase 1; ingest is a later phase that feeds the DB.
 - No real-time push/streaming — "real time" means current weekly data, not websockets.
 

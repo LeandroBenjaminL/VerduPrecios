@@ -1,0 +1,38 @@
+site_name: VerduPrecios
+site_description: Real-time fruit & vegetable price tracking from Buenos Aires' Mercado Central
+repo_url: https://github.com/LeandroBenjaminL/VerduPrecios
+repo_name: LeandroBenjaminL/VerduPrecios
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+nav:
+  - Home: index.md
+  - Design: DESIGN.md
+  - Roadmap: ROADMAP.md
+  - Progress log: PROGRESO.md
+  - Glossary: GLOSARIO.md
+  - ADRs:
+      - Index: adr/README.md
+      - "0001 — Record architecture decisions": adr/0001-record-architecture-decisions.md
+      - "0002 — Feature-first structure": adr/0002-feature-first-structure.md
+      - "0003 — Normalize category": adr/0003-normalize-category-before-validation.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - toc:
+      permalink: true
+  - tables
+  - fenced_code
+  - pymdownx.highlight
+  - pymdownx.superfences

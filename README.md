@@ -3,7 +3,7 @@
 > Real-time fruit & vegetable price tracking from Buenos Aires' **Mercado Central**
 > (wholesale market). Built as a **modular monolith** — deliberately written by hand, decision by decision.
 
-**Docs:** [Design](docs/DESIGN.md) · [Roadmap](docs/ROADMAP.md) · [Progress log](docs/PROGRESO.md) · [Glossary](docs/GLOSARIO.md) · [ADRs](docs/adr/README.md)
+**Docs:** [Design](docs/DESIGN.md) · [Roadmap](docs/ROADMAP.md) · [Progress log](docs/PROGRESO.md) · [Glossary](docs/GLOSARIO.md) · [ADRs](docs/adr/README.md) · [Docs site](https://leandrobenjaminl.github.io/VerduPrecios/)
 
 **Status: Phase 1a — contract-first domain.** Pydantic contracts with tests. No ORM, no DB, no API yet.
 **Stack:** Python · FastAPI · Pydantic · PostgreSQL · SQLAlchemy 2.0 · Alembic
